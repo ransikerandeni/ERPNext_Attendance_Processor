@@ -5,6 +5,24 @@ app_description = "Processes Employee Attendance Summaries"
 app_email = "erp@ucsc.cmb.ac.lk"
 app_license = "MIT"
 
+# Apps
+# ------------------
+
+# This app reads HRMS doctypes (Attendance, Shift Type, Employee Checkin,
+# Leave Application, Leave Allocation), so HRMS must be installed first.
+required_apps = ["hrms"]
+
+# Shown as a tile on the Frappe v16 apps screen (/desk)
+add_to_apps_screen = [
+	{
+		"name": "attendance_processor",
+		"logo": "/assets/attendance_processor/images/attendance_processor_logo.svg",
+		"title": "Attendance Processor",
+		"route": "/desk/attendance-processor-home",
+		"has_permission": "attendance_processor.utils.permissions.has_app_permission",
+	}
+]
+
 # Includes in <head>
 # ------------------
 

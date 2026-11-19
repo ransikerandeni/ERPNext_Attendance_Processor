@@ -503,7 +503,7 @@ class ApproverSummaryPage {
 
 	_deskLink(doctype, docname) {
 		const slug = doctype.toLowerCase().replace(/\s+/g, "-");
-		const href = "/app/" + slug + "/" + encodeURIComponent(docname);
+		const href = "/desk/" + slug + "/" + encodeURIComponent(docname);
 		return '<a href="' + href + '" target="_blank">' + this._esc(docname) + "</a>";
 	}
 }

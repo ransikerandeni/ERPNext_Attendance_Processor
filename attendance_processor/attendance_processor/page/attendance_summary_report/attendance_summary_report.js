@@ -616,7 +616,7 @@ class AttendanceSummaryReport {
 
 					<div style="padding:10px 20px 14px;
 					            border-top:1px solid #f0f0f0; background:#fafafa;">
-						<a href="/app/employee/${e_id}"
+						<a href="/desk/employee/${e_id}"
 						   target="_blank"
 					   style="font-size:12px; color:#2563EB; text-decoration:none; font-weight:500;">
 							${__("View Employee Record")} &#8599;
@@ -672,7 +672,7 @@ class AttendanceSummaryReport {
 					<td style="padding:6px 10px; border:1px solid #eee;
 					           text-align:center;">
 						${link
-							? `<a href="/app/attendance/${link}"
+							? `<a href="/desk/attendance/${link}"
 							      target="_blank"
 						      style="font-size:11px; color:#2563EB; font-weight:600;">
 								   ${__("Open")} &#8599;

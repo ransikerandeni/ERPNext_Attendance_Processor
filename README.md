@@ -56,8 +56,8 @@
 
 ## Prerequisites
 
-- **Frappe Framework** v15 or later
-- **ERPNext** v15 or later (with the HR module enabled)
+- **Frappe Framework** v16 (this `version-16` branch; use `main` for v14)
+- **ERPNext** v16 and **HRMS** v16 (declared in `required_apps`, so HRMS must be installed first)
 - The following custom DocTypes must exist in the ERPNext database (created by your site administrator):
   - `Missed Attendance Request`
   - `Short Leave Application`
@@ -65,7 +65,7 @@
 - The `Attendance` DocType must have the following custom fields:
   - `custom_ucsc_status` (Select — mirrors the standard `status` field for UCSC payroll)
   - `custom_remarks` (Small Text — used to classify Half Day sub-types)
-- Python ≥ 3.10
+- Python ≥ 3.14 and Node.js 24 (Frappe v16 requirements)
 - An outbound email account configured in ERPNext (required for email features)
 
 ---
@@ -75,7 +75,7 @@
 ### 1 — Get the app
 
 ```bash
-bench get-app https://github.com/ransikerandeni/ERPNext_Attendance_Processor.git
+bench get-app https://github.com/ransikerandeni/ERPNext_Attendance_Processor.git --branch version-16
 ```
 
 Or, if you already have the repository cloned locally:
@@ -237,22 +237,24 @@ Control when automatic emails are sent by configuring the relevant fields in **A
 
 ## Desk Pages
 
+> **Frappe v16:** the desk moved from `/app` to `/desk`. Old `/app/...` links still redirect, but all links in this app now point to `/desk/...`. The app also appears as a tile on the v16 apps screen.
+
 All pages are accessible only to authenticated ERPNext users. Navigating directly to any URL will redirect unauthenticated visitors to the login page.
 
 | Page | URL | Access |
 |---|---|---|
-| Attendance Processor Home | `/app/attendance-processor-home` | All authenticated users |
-| Attendance Summary Report | `/app/attendance-summary-report` | System Manager, HR Manager |
-| HR Report | `/app/hr-report` | System Manager, HR User |
-| Approver Summary | `/app/approver-summary` | System Manager, HR Manager, Department Head Attendance Appr |
-| Leave Balance Report | `/app/leave-balance-report` | System Manager, HR Manager, HR User |
+| Attendance Processor Home | `/desk/attendance-processor-home` | All authenticated users |
+| Attendance Summary Report | `/desk/attendance-summary-report` | System Manager, HR Manager |
+| HR Report | `/desk/hr-report` | System Manager, HR User |
+| Approver Summary | `/desk/approver-summary` | System Manager, HR Manager, Department Head Attendance Appr |
+| Leave Balance Report | `/desk/leave-balance-report` | System Manager, HR Manager, HR User |
 
 > **Example full URLs** (replace `<your-site>` with your actual site domain, e.g. `ucsctest_site.com`):
-> - `https://<your-site>/app/attendance-processor-home`
-> - `https://<your-site>/app/attendance-summary-report`
-> - `https://<your-site>/app/hr-report`
-> - `https://<your-site>/app/approver-summary`
-> - `https://<your-site>/app/leave-balance-report`
+> - `https://<your-site>/desk/attendance-processor-home`
+> - `https://<your-site>/desk/attendance-summary-report`
+> - `https://<your-site>/desk/hr-report`
+> - `https://<your-site>/desk/approver-summary`
+> - `https://<your-site>/desk/leave-balance-report`
 
 ### Attendance Processor Home
 
@@ -269,8 +271,8 @@ The Leave Balance Report page shows a month-by-month snapshot of Casual and Casu
 ### Attendance Summary Report (HR / System Manager)
 
 **Navigate to:** ERPNext Desk → *Attendance Processor Home* → **Attendance Summary Report** card
-or go directly to `/app/attendance-summary-report`
-(full URL: `https://<your-site>/app/attendance-summary-report`)
+or go directly to `/desk/attendance-summary-report`
+(full URL: `https://<your-site>/desk/attendance-summary-report`)
 
 This page is the primary HR dashboard for reviewing and acting on attendance issues.
 
@@ -313,8 +315,8 @@ The **Send Emails** button (visible only to System Managers) opens a confirmatio
 ### HR Report (HR User / System Manager)
 
 **Navigate to:** ERPNext Desk → *Attendance Processor Home* → **HR Report** card
-or go directly to `/app/hr-report`
-(full URL: `https://<your-site>/app/hr-report`)
+or go directly to `/desk/hr-report`
+(full URL: `https://<your-site>/desk/hr-report`)
 
 The HR Report page is an advanced dashboard for HR Users. It combines attendance analysis with per-employee email sending and a full email send history.
 
@@ -383,8 +385,8 @@ Click **Refresh** to reload the history at any time.
 ### Approver Summary (Leave Approvers)
 
 **Navigate to:** ERPNext Desk → *Attendance Processor Home* → **Approver Summary** card
-or go directly to `/app/approver-summary`
-(full URL: `https://<your-site>/app/approver-summary`)
+or go directly to `/desk/approver-summary`
+(full URL: `https://<your-site>/desk/approver-summary`)
 
 This page lets leave approvers review all **pending** applications belonging to their direct reports in one place.
 
@@ -426,8 +428,8 @@ Only non-cancelled (`docstatus != 2`) records with the following statuses are sh
 ### Leave Balance Report (HR / System Manager)
 
 **Navigate to:** ERPNext Desk → *Attendance Processor Home* → **Leave Balance Report** card
-or go directly to `/app/leave-balance-report`
-(full URL: `https://<your-site>/app/leave-balance-report`)
+or go directly to `/desk/leave-balance-report`
+(full URL: `https://<your-site>/desk/leave-balance-report`)
 
 This page provides a snapshot of leave entitlements and usage for all active Contract and Contract Basis employees for a selected month.
 

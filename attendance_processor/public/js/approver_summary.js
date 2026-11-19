@@ -40,7 +40,7 @@
     /** Build a clickable ERPNext desk link for a document */
     function deskLink(doctype, docname) {
         var slug = doctypeSlug(doctype);
-        var href = "/app/" + slug + "/" + encodeURIComponent(docname);
+        var href = "/desk/" + slug + "/" + encodeURIComponent(docname);
         return '<a href="' + href + '" target="_blank">' + esc(docname) + "</a>";
     }
 

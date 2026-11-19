@@ -110,7 +110,7 @@ class AttendanceProcessorHome {
 		// Build cards HTML ─────────────────────────────────────────────────
 		var cards_html = cards.map(c => `
 			<div class="col-xs-12 col-sm-6 col-md-4" style="padding:10px;">
-				<a href="/app/${frappe.utils.escape_html(c.route)}"
+				<a href="/desk/${frappe.utils.escape_html(c.route)}"
 				   style="text-decoration:none;display:block;height:100%;">
 					<div class="ap-hub-card"
 					     style="border:1px solid ${c.border};

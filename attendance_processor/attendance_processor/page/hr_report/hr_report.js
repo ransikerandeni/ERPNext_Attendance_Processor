@@ -696,7 +696,7 @@ class HRReport {
 					${tables_html}
 					<div style="padding:10px 20px 14px;
 					            border-top:1px solid #f0f0f0; background:#fafafa;">
-						<a href="/app/employee/${e_id}" target="_blank"
+						<a href="/desk/employee/${e_id}" target="_blank"
 						   style="font-size:12px; color:#2563EB; text-decoration:none; font-weight:500;">
 							${__("View Employee Record")} &#8599;
 						</a>
@@ -733,7 +733,7 @@ class HRReport {
 					           text-overflow:ellipsis; white-space:nowrap;"
 					    title="${remark}">${remark}</td>
 					<td style="padding:6px 10px; border:1px solid #eee; text-align:center;">
-						${link ? `<a href="/app/attendance/${link}" target="_blank"
+						${link ? `<a href="/desk/attendance/${link}" target="_blank"
 						             style="font-size:11px; color:#2563EB; font-weight:600;">
 						             ${__("Open")} &#8599;</a>` : ""}
 					</td>

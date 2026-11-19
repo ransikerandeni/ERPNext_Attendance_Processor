@@ -7,7 +7,7 @@ def get_context(context):
     # The Approver Summary has been moved to the Frappe desk.
     # Redirect all web-page requests to the desk route so that
     # the public URL (/approver_summary) is no longer accessible.
-    frappe.local.flags.redirect_location = "/app/approver-summary"
+    frappe.local.flags.redirect_location = "/desk/approver-summary"
     raise frappe.Redirect
 
 

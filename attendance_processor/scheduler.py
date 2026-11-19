@@ -248,8 +248,8 @@ def run_scheduled_reports():
             last_sent = getdate(settings.weekly_last_sent) if settings.weekly_last_sent else None
             if last_sent != today:
                 send_weekly_attendance_summary()
-                frappe.db.set_value(
-                    "Attendance Processor Settings", None,
+                frappe.db.set_single_value(
+                    "Attendance Processor Settings",
                     "weekly_last_sent", today,
                     update_modified=False,
                 )
@@ -264,8 +264,8 @@ def run_scheduled_reports():
             last_sent = getdate(settings.monthly_last_sent) if settings.monthly_last_sent else None
             if last_sent != today:
                 send_monthly_attendance_summary()
-                frappe.db.set_value(
-                    "Attendance Processor Settings", None,
+                frappe.db.set_single_value(
+                    "Attendance Processor Settings",
                     "monthly_last_sent", today,
                     update_modified=False,
                 )
@@ -281,8 +281,8 @@ def run_scheduled_reports():
             if last_sent != today:
                 lookback = int(settings.approver_summary_lookback_days or 90)
                 send_approver_attendance_summary(lookback_days=lookback)
-                frappe.db.set_value(
-                    "Attendance Processor Settings", None,
+                frappe.db.set_single_value(
+                    "Attendance Processor Settings",
                     "approver_summary_last_sent", today,
                     update_modified=False,
                 )
