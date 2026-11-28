@@ -8,7 +8,8 @@ see their own times without being able to create or save anything:
 - Short leave checkout: the afternoon short leave start, adjusted the same way.
 - Half day checkout: shift start + the absent threshold (+ adjustment).
 
-Only the session user's own Employee record is ever read.
+Employees see only their own times. A System Manager or HR Manager may also
+look up any other employee.
 """
 
 import datetime
@@ -17,6 +18,9 @@ import math
 import frappe
 from frappe import _
 from frappe.utils import getdate, get_datetime
+
+MANAGER_ROLES = ("System Manager", "HR Manager")
+EMPLOYEE_FIELDS = ["name", "employee_name", "default_shift"]
 
 SHIFT_FIELDS = (
 	"name", "start_time", "end_time", "late_entry_grace_period", "early_exit_grace_period",
@@ -139,11 +143,13 @@ def calculate(checkin, shift):
 
 def _employee_for(user):
 	return frappe.db.get_value(
-		"Employee", {"user_id": user, "status": "Active"},
-		["name", "employee_name", "default_shift"], as_dict=True,
-	) or frappe.db.get_value(
-		"Employee", {"user_id": user}, ["name", "employee_name", "default_shift"], as_dict=True,
-	)
+		"Employee", {"user_id": user, "status": "Active"}, EMPLOYEE_FIELDS, as_dict=True,
+	) or frappe.db.get_value("Employee", {"user_id": user}, EMPLOYEE_FIELDS, as_dict=True)
+
+
+def is_manager(user=None):
+	"""System Manager or HR Manager: may see any employee's checkout times."""
+	return bool(set(frappe.get_roles(user or frappe.session.user)) & set(MANAGER_ROLES))
 
 
 def _shift_for(employee, date):
@@ -170,19 +176,35 @@ def _earliest_checkin(employee, date):
 
 
 @frappe.whitelist()
-def get_my_checkout_times(date=None):
-	"""The logged-in employee's checkout times for a date (default today). Read only."""
+def get_my_checkout_times(date=None, employee=None):
+	"""Checkout times for a date (default today). Read only.
+
+	Without `employee`: the logged-in user's own Employee record. With another
+	employee: only for a System Manager or HR Manager.
+	"""
 	user = frappe.session.user
 	if user == "Guest":
 		frappe.throw(_("Please log in."), frappe.PermissionError)
 	date = getdate(date) if date else getdate()
+	manager = is_manager(user)
 
-	employee = _employee_for(user)
+	own = _employee_for(user)
+	if employee and not (own and own.name == employee):
+		if not manager:
+			frappe.throw(_("You can only see your own checkout times."), frappe.PermissionError)
+		target = frappe.db.get_value("Employee", employee, EMPLOYEE_FIELDS, as_dict=True)
+		if not target:
+			frappe.throw(_("Employee {0} not found.").format(employee))
+	else:
+		target = own
+	employee = target
 	if not employee:
-		return {"status": "no_employee", "date": str(date)}
+		return {"status": "no_employee", "date": str(date), "is_manager": manager}
 
 	shift = _shift_for(employee, date)
 	out = {
+		"is_manager": manager,
+		"own": bool(own and own.name == employee.name),
 		"date": str(date),
 		"employee": employee.name,
 		"employee_name": employee.employee_name,

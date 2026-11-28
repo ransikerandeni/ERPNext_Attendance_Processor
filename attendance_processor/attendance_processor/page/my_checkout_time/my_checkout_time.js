@@ -3,7 +3,8 @@
 // Read-only: the logged-in employee sees when they may leave on a day (Normal,
 // Short Leave, Half Day), worked out from their earliest check-in and shift by
 // attendance_processor.utils.checkout_time.get_my_checkout_times. Nothing here
-// creates or saves a document.
+// creates or saves a document. A System Manager or HR Manager also gets an
+// Employee picker to look up anyone else (checked again on the server).
 // ─────────────────────────────────────────────────────────────────────────────
 
 frappe.pages["my-checkout-time"].on_page_load = function (wrapper) {
@@ -24,6 +25,8 @@ class MyCheckoutTime {
 	constructor(page) {
 		this.page = page;
 		this.date = frappe.datetime.get_today();
+		this.employee = null; // null: the logged-in user's own record
+		this.is_manager = frappe.user.has_role(["System Manager", "HR Manager"]);
 		this._req = 0;
 		this._render();
 		this.load();
@@ -41,6 +44,7 @@ class MyCheckoutTime {
 						<div class="ap-hero-sub"></div>
 					</div>
 					<div class="ap-hero-side">
+						${this.is_manager ? '<div class="ap-co-emp"></div>' : ""}
 						<div class="ap-co-date"></div>
 						<button type="button" class="btn btn-default btn-sm ap-refresh" title="${esc(__("Reload"))}">${APUI.icon("refresh")}<span>${esc(__("Refresh"))}</span></button>
 					</div>
@@ -66,6 +70,25 @@ class MyCheckoutTime {
 			render_input: true,
 		});
 		this.date_field.set_value(this.date);
+		if (this.is_manager) {
+			this.emp_field = frappe.ui.form.make_control({
+				parent: this.$wrap.find(".ap-co-emp"),
+				df: {
+					fieldtype: "Link",
+					options: "Employee",
+					fieldname: "checkout_employee",
+					placeholder: __("Any employee (empty: me)"),
+					change: () => {
+						var v = this.emp_field.get_value() || null;
+						if (v !== this.employee) {
+							this.employee = v;
+							this.load();
+						}
+					},
+				},
+				render_input: true,
+			});
+		}
 		this.$results = this.$wrap.find(".ap-co-results");
 		this.$wrap.find(".ap-refresh").on("click", () => this.load());
 	}
@@ -78,7 +101,7 @@ class MyCheckoutTime {
 			'<div class="ap-stat ap-skel-card"><span class="ap-skel" style="width:55%"></span><span class="ap-skel ap-skel-lg" style="width:40%"></span></div>').join("") + "</div>");
 		frappe.call({
 			method: "attendance_processor.utils.checkout_time.get_my_checkout_times",
-			args: { date: this.date },
+			args: { date: this.date, employee: this.employee },
 			callback(r) {
 				if (id !== me._req) return;
 				me._paint(r.message || {});
@@ -100,14 +123,21 @@ class MyCheckoutTime {
 
 	_paint(d) {
 		var esc = frappe.utils.escape_html;
+		var mine = !this.employee || d.own;
+		this.$wrap.find(".ap-hero-eyebrow").text(mine ? __("My Checkout Time") : __("Checkout Time"));
 		var sub = d.employee_name ? d.employee_name + " · " + d.employee : "";
 		if (d.shift) sub += (sub ? " · " : "") + __("{0} ({1} – {2})", [d.shift, this._t(d.shift_start), this._t(d.shift_end)]);
 		this.$wrap.find(".ap-hero-sub").text(sub);
 
-		var empty = {
-			no_employee: [__("No employee record"), __("Your user is not linked to an Employee record. Please contact HR.")],
+		var empty = mine ? {
+			no_employee: this.is_manager
+				? [__("Choose an employee"), __("Your user is not linked to an Employee record. Pick an employee above to see their checkout times.")]
+				: [__("No employee record"), __("Your user is not linked to an Employee record. Please contact HR.")],
 			no_shift: [__("No shift found"), __("No shift is assigned to you for this day. Please contact HR.")],
 			no_checkin: [__("No check-in yet"), __("There is no check-in for you on this day yet. Your checkout times appear here once you have checked in.")],
+		}[d.status] : {
+			no_shift: [__("No shift found"), __("{0} has no shift for this day.", [d.employee_name || d.employee])],
+			no_checkin: [__("No check-in"), __("{0} has no check-in on this day.", [d.employee_name || d.employee])],
 		}[d.status];
 		if (empty) {
 			this.$results.html(APUI.empty_state({ icon: d.status === "no_checkin" ? "clock" : "alert", tone: d.status === "no_checkin" ? "" : "missed", title: empty[0], text: empty[1] }));
@@ -123,7 +153,7 @@ class MyCheckoutTime {
 
 		var notes = (d.notes || []).map((n) => `<li>${esc(n)}</li>`).join("");
 		this.$results.html(`
-			<div class="ap-co-checkin">${APUI.icon("clock")}<span>${esc(__("Your first check-in"))}</span><b>${esc(this._t(d.checkin))}</b></div>
+			<div class="ap-co-checkin">${APUI.icon("clock")}<span>${esc(mine ? __("Your first check-in") : __("First check-in"))}</span><b>${esc(this._t(d.checkin))}</b></div>
 			<div class="ap-stats ap-co-cards">
 				${card(__("Normal Checkout"), d.normal, "check-circle", "success", __("Leave at or after this time for a full day."))}
 				${card(__("Short Leave Checkout"), d.short_leave, "clock", "short", __("Earliest time to leave on an afternoon short leave."))}
