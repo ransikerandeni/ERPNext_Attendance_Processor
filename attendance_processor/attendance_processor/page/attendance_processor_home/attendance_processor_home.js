@@ -30,6 +30,14 @@ class AttendanceProcessorHome {
 
 		var cards = [
 			{
+				// Every employee: their own checkout times for today (read only).
+				route:       "my-checkout-time",
+				icon:        "clock",
+				tone:        "success",
+				title:       __("My Checkout Time"),
+				description: __("See when you can leave today: normal, short leave and half day checkout times."),
+			},
+			{
 				route:       "attendance-summary-report",
 				icon:        "clipboard",
 				tone:        "short",
