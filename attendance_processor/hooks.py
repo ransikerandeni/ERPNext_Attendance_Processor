@@ -27,11 +27,12 @@ add_to_apps_screen = [
 # ------------------
 
 # include js, css files in header of desk.html
-app_include_css = "/assets/attendance_processor/css/attendance_processor.css"
+app_include_css = "attendance_processor.bundle.css"
+app_include_js = "ap_ui.bundle.js"
 # app_include_js = "/assets/attendance_processor/js/attendance_processor.js"
 
 # include js, css files in header of web template
-web_include_css = "/assets/attendance_processor/css/attendance_processor.css"
+web_include_css = "attendance_processor.bundle.css"
 # web_include_js = "/assets/attendance_processor/js/attendance_processor.js"
 
 # include custom scss in every website theme (without file extension ".scss")

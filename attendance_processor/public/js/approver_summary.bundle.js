@@ -8,17 +8,26 @@
 
     // ── Helpers ──────────────────────────────────────────────────────────
 
-    /** Return today as YYYY-MM-DD */
-    function todayISO() {
-        var d = new Date();
-        return d.toISOString().slice(0, 10);
+    /** Format a Date as local YYYY-MM-DD (toISOString would shift to UTC). */
+    function iso(d) {
+        var m = d.getMonth() + 1, day = d.getDate();
+        return d.getFullYear() + "-" + (m < 10 ? "0" : "") + m + "-" + (day < 10 ? "0" : "") + day;
     }
 
-    /** Return the first day of the current month as YYYY-MM-DD */
-    function firstOfMonthISO() {
-        var d = new Date();
-        d.setDate(1);
-        return d.toISOString().slice(0, 10);
+    /** [from, to] for a named period preset, or null. */
+    function presetRange(p) {
+        var now = new Date(), y = now.getFullYear(), mo = now.getMonth();
+        var dow = (now.getDay() + 6) % 7; // Monday = 0
+        var monday = new Date(y, mo, now.getDate() - dow);
+        switch (p) {
+            case "this_week":  return [iso(monday), iso(new Date(y, mo, monday.getDate() + 6))];
+            case "last_week":  return [iso(new Date(y, mo, monday.getDate() - 7)), iso(new Date(y, mo, monday.getDate() - 1))];
+            case "this_month": return [iso(new Date(y, mo, 1)), iso(new Date(y, mo + 1, 0))];
+            case "last_month": return [iso(new Date(y, mo - 1, 1)), iso(new Date(y, mo, 0))];
+            case "this_year":  return [iso(new Date(y, 0, 1)), iso(new Date(y, 11, 31))];
+            case "last_year":  return [iso(new Date(y - 1, 0, 1)), iso(new Date(y - 1, 11, 31))];
+        }
+        return null;
     }
 
     /** Escape HTML special characters to prevent XSS */
@@ -55,17 +64,40 @@
 
     // ── Initialise defaults ───────────────────────────────────────────────
 
+    var presetEl = document.getElementById("period-preset");
+
+    function applyPreset() {
+        var r = presetEl && presetRange(presetEl.value);
+        if (!r) return;
+        fromDateEl.value = r[0];
+        toDateEl.value   = r[1];
+        onGenerate();
+    }
+
     function init() {
-        if (fromDateEl) fromDateEl.value = firstOfMonthISO();
-        if (toDateEl)   toDateEl.value   = todayISO();
+        if (presetEl) {
+            presetEl.value = "this_month";
+            presetEl.addEventListener("change", applyPreset);
+        }
+        var r = presetRange("this_month");
+        if (fromDateEl) fromDateEl.value = r[0];
+        if (toDateEl)   toDateEl.value   = r[1];
         if (generateBtn) generateBtn.addEventListener("click", onGenerate);
 
-        // Allow pressing Enter in either date field
+        // Editing a date switches the preset to Custom and reloads.
         [fromDateEl, toDateEl].forEach(function (el) {
-            if (el) el.addEventListener("keydown", function (e) {
+            if (!el) return;
+            el.addEventListener("change", function () {
+                if (presetEl) presetEl.value = "custom";
+                if (fromDateEl.value && toDateEl.value) onGenerate();
+            });
+            el.addEventListener("keydown", function (e) {
                 if (e.key === "Enter") onGenerate();
             });
         });
+
+        // Show the current month straight away.
+        onGenerate();
     }
 
     // ── Generate Summary ──────────────────────────────────────────────────
@@ -129,7 +161,6 @@
     function renderNoRecords() {
         resultsEl.innerHTML =
             '<div class="as-no-records">' +
-            '<span class="no-records-icon">📋</span>' +
             "No pending applications found for the selected date range." +
             "</div>";
     }
@@ -255,8 +286,8 @@
         return (
             '<div class="detail-section ' + sectionClass + '">' +
             '<div class="detail-section-header">' +
-            "<span>" + esc(title) + " (" + count + ")</span>" +
-            '<span class="toggle-icon">▼</span>' +
+            '<span class="ap-section-label">' + esc(title) + ' <span class="ap-count">· ' + count + "</span></span>" +
+            '<span class="toggle-icon"><svg class="ap-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>' +
             "</div>" +
             '<div class="detail-section-body">' + tableHtml + "</div>" +
             "</div>"

@@ -17,310 +17,76 @@ frappe.pages["approver-summary"].on_page_load = function (wrapper) {
 class ApproverSummaryPage {
 	constructor(page) {
 		this.page = page;
-		this._inject_styles();
-		this._setup_filters();
-		this._setup_actions();
+		this.entries = [];
+		this.query = "";
+		this._req = 0;
+		this.loaded = false;
 		this._render_shell();
-		// Auto-generate with the default date range on first load
-		this._onGenerate();
+		this._load();
 	}
 
-	// ── Styles ─────────────────────────────────────────────────────────────
-
-	_inject_styles() {
-		if (document.getElementById("approver-summary-page-styles")) return;
-		const s = document.createElement("style");
-		s.id = "approver-summary-page-styles";
-		s.textContent = `
-			/* ── Spinner ─────────────────────────────────────────────────── */
-			.as-spinner-ring {
-				display: inline-block;
-				width: 40px; height: 40px;
-				border: 4px solid #DEE2E6;
-				border-top-color: #2563EB;
-				border-radius: 50%;
-				animation: as-spin 0.75s linear infinite;
-				margin-bottom: 0.75rem;
-			}
-			@keyframes as-spin { to { transform: rotate(360deg); } }
-
-			/* ── Error Message ───────────────────────────────────────────── */
-			.as-error-msg {
-				background: #fff5f5;
-				border: 1px solid #f5c6cb;
-				color: #721c24;
-				border-radius: 6px;
-				padding: 0.85rem 1.1rem;
-				margin-bottom: 1rem;
-				font-size: 0.9rem;
-			}
-
-			/* ── Approver Card ───────────────────────────────────────────── */
-			.approver-card {
-				background: #F8F9FA;
-				border: 1px solid #DEE2E6;
-				border-radius: 8px;
-				margin-bottom: 1.5rem;
-				overflow: hidden;
-				box-shadow: 0 1px 4px rgba(0,0,0,0.06);
-				transition: box-shadow 0.2s;
-			}
-			.approver-card:hover {
-				box-shadow: 0 3px 10px rgba(37, 99, 235, 0.10);
-			}
-			.approver-card-header {
-				background: #EFF6FF;
-				color: #1E40AF;
-				border-bottom: 1px solid #BFDBFE;
-				padding: 0.9rem 1.5rem;
-				display: flex;
-				justify-content: space-between;
-				align-items: center;
-			}
-			.approver-card-header h3 {
-				margin: 0;
-				font-size: 1.05rem;
-				font-weight: 700;
-				color: #1E40AF;
-			}
-			.pending-badge {
-				background: #BFDBFE;
-				border: 1px solid #2563EB;
-				color: #1E40AF;
-				border-radius: 20px;
-				padding: 0.2rem 0.75rem;
-				font-size: 0.82rem;
-				font-weight: 700;
-				white-space: nowrap;
-			}
-			.approver-card-body { padding: 1.25rem 1.5rem; }
-
-			/* ── Overall Summary Chips ───────────────────────────────────── */
-			.as-overall-summary {
-				display: flex;
-				gap: 0.75rem;
-				flex-wrap: wrap;
-				margin-bottom: 1.25rem;
-			}
-			.as-summary-chip {
-				border-radius: 6px;
-				padding: 0.5rem 1rem;
-				font-size: 0.85rem;
-				font-weight: 600;
-				display: flex;
-				align-items: center;
-				gap: 0.5rem;
-				transition: filter 0.15s;
-			}
-			.as-summary-chip:hover { filter: brightness(0.95); }
-			.as-summary-chip .chip-count { font-size: 1.15rem; font-weight: 800; line-height: 1; }
-			.chip-missed   { background: #FEE2E2; color: #991B1B; border: 1px solid #DC2626; }
-			.chip-leave    { background: #FFEDD5; color: #9A3412; border: 1px solid #EA580C; }
-			.chip-short    { background: #EFF6FF; color: #1E40AF; border: 1px solid #2563EB; }
-			.chip-two-late { background: #EDE9FE; color: #5B21B6; border: 1px solid #7C3AED; }
-
-			/* ── Detail Sections ─────────────────────────────────────────── */
-			.detail-section {
-				border-radius: 6px;
-				margin-bottom: 0.85rem;
-				overflow: hidden;
-				border: 1px solid #DEE2E6;
-			}
-			.detail-section-header {
-				display: flex;
-				justify-content: space-between;
-				align-items: center;
-				padding: 0.65rem 1rem;
-				cursor: pointer;
-				user-select: none;
-				font-weight: 600;
-				font-size: 0.88rem;
-				transition: filter 0.15s;
-			}
-			.detail-section-header:hover { filter: brightness(0.95); }
-			.detail-section-header .toggle-icon { transition: transform 0.2s; font-size: 0.75rem; }
-			.detail-section-header.collapsed .toggle-icon { transform: rotate(-90deg); }
-			.missed-section   .detail-section-header { background: #FEE2E2; color: #991B1B; }
-			.leave-section    .detail-section-header { background: #FFEDD5; color: #9A3412; }
-			.short-section    .detail-section-header { background: #EFF6FF; color: #1E40AF; }
-			.two-late-section .detail-section-header { background: #EDE9FE; color: #5B21B6; }
-			.detail-section-body { overflow-x: auto; background: #fff; }
-			.detail-section-body.hidden { display: none; }
-
-			/* ── Data Table ──────────────────────────────────────────────── */
-			.as-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
-			.as-table th {
-				background: #F1F3F5;
-				color: #495057;
-				font-weight: 700;
-				text-align: left;
-				padding: 0.5rem 0.75rem;
-				border-bottom: 2px solid #DEE2E6;
-				white-space: nowrap;
-			}
-			.as-table td {
-				padding: 0.45rem 0.75rem;
-				border-bottom: 1px solid #F1F3F5;
-				color: #212529;
-				vertical-align: middle;
-			}
-			.as-table tr:last-child td { border-bottom: none; }
-			.as-table tr:hover td { background: #f8f9fa; }
-			.as-table a {
-				color: #2563EB;
-				text-decoration: none;
-				font-weight: 600;
-				font-family: monospace;
-				font-size: 0.8rem;
-			}
-			.as-table a:hover { text-decoration: underline; }
-
-			/* ── No-Records ──────────────────────────────────────────────── */
-			.as-no-records {
-				text-align: center;
-				padding: 3rem 1rem;
-				color: #6c757d;
-				font-size: 1rem;
-			}
-			.as-no-records .no-records-icon {
-				font-size: 2.5rem;
-				display: block;
-				margin-bottom: 0.75rem;
-			}
-		`;
-		document.head.appendChild(s);
-	}
-
-	// ── Filter bar (Frappe page fields) ────────────────────────────────────
-
-	_setup_filters() {
-		this.f_from = this.page.add_field({
-			label: __("From Date"),
-			fieldname: "from_date",
-			fieldtype: "Date",
-		});
-
-		this.f_to = this.page.add_field({
-			label: __("To Date"),
-			fieldname: "to_date",
-			fieldtype: "Date",
-		});
-
-		// Default: first day of current month → today
-		this.f_from.set_value(moment().startOf("month").format("YYYY-MM-DD"));
-		this.f_to.set_value(frappe.datetime.get_today());
-	}
-
-	// ── Primary action ─────────────────────────────────────────────────────
-
-	_setup_actions() {
-		this.page.add_button(__("Home"), function () {
-			frappe.set_route("attendance-processor-home");
-		}, { icon: "home", btn_class: "btn-default" });
-
-		this.page.set_primary_action(__("Generate Summary"), () => this._onGenerate(), "refresh");
-	}
-
-	// ── Static shell injected into page.main ───────────────────────────────
+	// ── Shell: hero + period picker + results ──────────────────────────────
 
 	_render_shell() {
-		this.$wrap = $(`
-			<div style="padding: 1rem 1.5rem 3rem;">
-				<div class="as-error-msg" id="as-page-error-msg" style="display:none;"></div>
-				<div id="as-page-spinner"
-				     style="display:none;text-align:center;padding:3rem 0;
-				            color:#6c757d;font-size:0.95rem;">
-					<div><div class="as-spinner-ring"></div></div>
-					<div>${__("Loading summary\u2026")}</div>
-				</div>
-				<div id="as-page-results"></div>
-			</div>
-		`).appendTo($(this.page.main));
-
-		this.resultsEl  = document.getElementById("as-page-results");
-		this.spinnerEl  = document.getElementById("as-page-spinner");
-		this.errorMsgEl = document.getElementById("as-page-error-msg");
+		this.$wrap = $(`<div class="ap-page ap-approver">${APUI.hero({ eyebrow: __("Pending approvals") })}</div>`)
+			.appendTo($(this.page.main));
+		this.filters = new APUI.FilterBar({
+			parent:    this.$wrap,
+			preset:    "This Month",
+			on_change: () => this._load(),
+		});
+		this.$results = $('<div class="ap-results"></div>').appendTo(this.$wrap);
+		this.$wrap.find(".ap-refresh").on("click", () => this._load());
 	}
 
-	// ── Generate ───────────────────────────────────────────────────────────
+	_set_live(state, text) {
+		this.$wrap.find(".ap-live").attr("data-state", state).find(".ap-live-text").text(text);
+	}
 
-	_onGenerate() {
-		const fromDate = this.f_from.get_value();
-		const toDate   = this.f_to.get_value();
+	// ── Load ───────────────────────────────────────────────────────────────
 
-		if (!fromDate || !toDate) {
-			frappe.msgprint({
-				title:     __("Missing Dates"),
-				message:   __("Please select both From Date and To Date."),
-				indicator: "orange",
-			});
-			return;
-		}
-		if (fromDate > toDate) {
-			frappe.msgprint({
-				title:     __("Invalid Range"),
-				message:   __("From Date must be on or before To Date."),
-				indicator: "red",
-			});
-			return;
-		}
-
-		this._clearError();
-		this._setLoading(true);
-		this.resultsEl.innerHTML = "";
+	_load() {
+		var me = this, id = ++this._req;
+		var s = this.filters.state;
+		this.$wrap.find(".ap-hero-title").text(APUI.period_title(s.preset, s.from, s.to));
+		this.$wrap.find(".ap-hero-sub").text(APUI.fmt_range(s.from, s.to) + " · " + __("Items awaiting a decision, grouped by approver"));
+		this._set_live("loading", __("Updating…"));
+		this.$wrap.find(".ap-refresh").prop("disabled", true).addClass("is-spinning");
+		if (!this.loaded) this.$results.html(APUI.skeleton());
+		else this.$results.addClass("is-stale");
 
 		frappe.call({
 			method: "attendance_processor.www.approver_summary.get_approver_summary",
-			args:   { from_date: fromDate, to_date: toDate },
+			args:   { from_date: s.from, to_date: s.to },
 			callback: (r) => {
-				this._setLoading(false);
-				if (r && r.message) {
-					this._renderResults(r.message);
-				} else {
-					this._renderNoRecords();
-				}
+				if (id !== me._req) return;
+				me.loaded = true;
+				me._renderResults((r && r.message) || {});
+				me._set_live("ok", __("Updated {0}", [moment().format("h:mm A")]));
 			},
 			error: () => {
-				this._setLoading(false);
-				this._showError(__("An error occurred while loading the summary."));
+				if (id !== me._req) return;
+				me._set_live("error", __("Could not load"));
+				me.$results.removeClass("is-stale").html(APUI.empty_state({
+					icon: "alert", tone: "missed",
+					title: __("Something went wrong"),
+					text:  __("The summary could not be loaded. Use Refresh to try again."),
+				}));
+			},
+			always: () => {
+				if (id !== me._req) return;
+				me.$wrap.find(".ap-refresh").prop("disabled", false).removeClass("is-spinning");
 			},
 		});
-	}
-
-	// ── UI state helpers ───────────────────────────────────────────────────
-
-	_setLoading(on) {
-		this.spinnerEl.style.display = on ? "block" : "none";
-	}
-
-	_showError(msg) {
-		this.errorMsgEl.textContent = msg;
-		this.errorMsgEl.style.display = "block";
-	}
-
-	_clearError() {
-		this.errorMsgEl.textContent = "";
-		this.errorMsgEl.style.display = "none";
 	}
 
 	// ── Rendering ──────────────────────────────────────────────────────────
 
-	_renderNoRecords() {
-		this.resultsEl.innerHTML =
-			'<div class="as-no-records">' +
-			'<span class="no-records-icon">\uD83D\uDCCB</span>' +
-			__("No pending applications found for the selected date range.") +
-			"</div>";
-	}
-
 	_renderResults(approverData) {
-		if (!approverData || Object.keys(approverData).length === 0) {
-			this._renderNoRecords();
-			return;
-		}
+		var me = this;
+		this.$results.removeClass("is-stale").empty();
 
-		// Build array with totals for sorting
-		const entries = Object.keys(approverData).map((key) => {
+		this.entries = Object.keys(approverData || {}).map((key) => {
 			const data  = approverData[key];
 			const total =
 				(data.missed_attendance_requests || []).length +
@@ -328,54 +94,108 @@ class ApproverSummaryPage {
 				(data.short_leave_applications || []).length +
 				(data.two_late_applications || []).length;
 			return { key, data, total };
+		}).filter(e => e.total > 0).sort((a, b) => b.total - a.total);
+
+		if (!this.entries.length) {
+			this.$results.html(APUI.empty_state({
+				icon:  "check-circle", tone: "success",
+				title: __("Nothing pending"),
+				text:  __("No pending applications were found for the selected period."),
+			}));
+			return;
+		}
+
+		const sumOf = (k) => this.entries.reduce((s, e) => s + (e.data[k] || []).length, 0);
+		const all   = this.entries.reduce((s, e) => s + e.total, 0);
+		this.$results.append(APUI.stat_cards([
+			{ label: "Approvers with pending items", value: this.entries.length, icon: "user-check",
+			  sub: __("{0} items in total", [all]) },
+			{ label: "Missed attendance",   value: sumOf("missed_attendance_requests"), tone: "missed",   icon: "clock" },
+			{ label: "Leave applications",  value: sumOf("leave_applications"),         tone: "leave",    icon: "calendar" },
+			{ label: "Short leave",         value: sumOf("short_leave_applications"),   tone: "short",    icon: "timer" },
+			{ label: "Two late → half day", value: sumOf("two_late_applications"),      tone: "two-late", icon: "alert" },
+		]));
+
+		this.$results.append(`
+			<div class="ap-toolbar">
+				${APUI.search_input("ap-q", __("Search approvers"))}
+				<div class="ap-toolbar-meta">
+					<span class="ap-count ap-num"></span>
+					<span class="ap-toolbar-sep"></span>
+					<button type="button" class="ap-icon-btn ap-expand-all" title="${__("Expand all")}">${APUI.icon("expand")}</button>
+					<button type="button" class="ap-icon-btn ap-collapse-all" title="${__("Collapse all")}">${APUI.icon("collapse")}</button>
+				</div>
+			</div>
+			<div class="ap-approver-list"></div>
+		`);
+		this.$list = this.$results.find(".ap-approver-list");
+
+		this.$results.find(".ap-q").val(this.query).on("input", APUI.debounce(function () {
+			me.query = $(this).val().toLowerCase().trim();
+			me._paint_list();
+		}, 120));
+		this.$results.find(".ap-expand-all").on("click", () => this._toggle_all(true));
+		this.$results.find(".ap-collapse-all").on("click", () => this._toggle_all(false));
+
+		this.$list.on("click keydown", ".approver-card-header", function (e) {
+			if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return;
+			e.preventDefault();
+			var $card = $(this).closest(".approver-card");
+			me._toggle_card($card, !$card.hasClass("is-open"));
+		});
+		this.$list.on("click", ".detail-section-header", function () {
+			$(this).toggleClass("collapsed").next(".detail-section-body").toggleClass("hidden");
 		});
 
-		// Sort descending by total pending count
-		entries.sort((a, b) => b.total - a.total);
-
-		let html = "";
-		entries.forEach((entry) => { html += this._buildApproverCard(entry.data, entry.total); });
-		this.resultsEl.innerHTML = html;
-
-		// Attach collapsible toggle listeners
-		this.resultsEl.querySelectorAll(".detail-section-header").forEach((header) => {
-			header.addEventListener("click", () => {
-				const body        = header.nextElementSibling;
-				const isCollapsed = body.classList.contains("hidden");
-				if (isCollapsed) {
-					body.classList.remove("hidden");
-					header.classList.remove("collapsed");
-				} else {
-					body.classList.add("hidden");
-					header.classList.add("collapsed");
-				}
-			});
-		});
+		this._paint_list();
 	}
 
-	_buildApproverCard(data, total) {
+	_paint_list() {
+		var q = this.query;
+		var view = this.entries.filter(e => !q || String(e.data.approver_name || e.key).toLowerCase().includes(q));
+		this.$results.find(".ap-count").html(`<strong>${view.length}</strong> ${__("of")} ${this.entries.length} ${__("approvers")}`);
+		if (!view.length) {
+			this.$list.html(APUI.empty_state({ icon: "search", compact: true, title: __("No matching approvers") }));
+			return;
+		}
+		// Open the first card by default so the page shows detail immediately.
+		this.$list.html(view.map((e, i) => this._buildApproverCard(e.data, e.total, i === 0 && !q)).join(""));
+	}
+
+	_toggle_card($card, open) {
+		$card.toggleClass("is-open", open);
+		$card.find(".approver-card-header").attr("aria-expanded", open ? "true" : "false");
+		var $b = $card.find(".approver-card-body");
+		open ? $b.stop(true, true).slideDown(180) : $b.stop(true, true).slideUp(150);
+	}
+
+	_toggle_all(open) {
+		var me = this;
+		this.$list.find(".approver-card").each(function () { me._toggle_card($(this), open); });
+	}
+
+	_buildApproverCard(data, total, open) {
 		const missedCount  = (data.missed_attendance_requests || []).length;
 		const leaveCount   = (data.leave_applications || []).length;
 		const shortCount   = (data.short_leave_applications || []).length;
 		const twoLateCount = (data.two_late_applications || []).length;
 
 		let html =
-			'<div class="approver-card">' +
-			'<div class="approver-card-header">' +
+			'<div class="approver-card' + (open ? " is-open" : "") + '">' +
+			'<div class="approver-card-header" role="button" tabindex="0" aria-expanded="' + (open ? "true" : "false") + '">' +
+			'<span class="ap-chevron">' + APUI.icon("chevron-right") + "</span>" +
+			APUI.avatar(data.approver_name) +
 			"<h3>" + this._esc(data.approver_name) + "</h3>" +
-			'<span class="pending-badge">' + total + " pending</span>" +
+			'<div class="as-overall-summary">';
+		if (missedCount)   html += this._chip("chip-missed",   missedCount,  __("Missed"));
+		if (leaveCount)    html += this._chip("chip-leave",    leaveCount,   __("Leave"));
+		if (shortCount)    html += this._chip("chip-short",    shortCount,   __("Short leave"));
+		if (twoLateCount)  html += this._chip("chip-two-late", twoLateCount, __("Two late"));
+		html += "</div>" +
+			'<span class="pending-badge">' + total + " " + this._esc(__("pending")) + "</span>" +
 			"</div>" +
-			'<div class="approver-card-body">';
+			'<div class="approver-card-body"' + (open ? "" : ' style="display:none"') + ">";
 
-		// Summary chips
-		html += '<div class="as-overall-summary">';
-		if (missedCount)   html += this._chip("chip-missed",   missedCount,  __("Missed Attendance"));
-		if (leaveCount)    html += this._chip("chip-leave",    leaveCount,   __("Leave Applications"));
-		if (shortCount)    html += this._chip("chip-short",    shortCount,   __("Short Leave"));
-		if (twoLateCount)  html += this._chip("chip-two-late", twoLateCount, __("Two Late \u2192 Half Day"));
-		html += "</div>";
-
-		// Detail sections
 		if (missedCount)   html += this._buildSection("missed-section",   __("Missed Attendance Requests"),          missedCount,   this._buildMissedTable(data.missed_attendance_requests));
 		if (leaveCount)    html += this._buildSection("leave-section",    __("Leave Applications"),                  leaveCount,    this._buildLeaveTable(data.leave_applications));
 		if (shortCount)    html += this._buildSection("short-section",    __("Short Leave Applications"),            shortCount,    this._buildShortTable(data.short_leave_applications));
@@ -398,8 +218,8 @@ class ApproverSummaryPage {
 		return (
 			'<div class="detail-section ' + sectionClass + '">' +
 			'<div class="detail-section-header">' +
-			"<span>" + this._esc(title) + " (" + count + ")</span>" +
-			'<span class="toggle-icon">\u25BC</span>' +
+			'<span class="ap-section-label">' + this._esc(title) + ' <span class="ap-count">' + count + "</span></span>" +
+			'<span class="toggle-icon">' + APUI.icon("chevron-down") + "</span>" +
 			"</div>" +
 			'<div class="detail-section-body">' + tableHtml + "</div>" +
 			"</div>"
@@ -504,6 +324,6 @@ class ApproverSummaryPage {
 	_deskLink(doctype, docname) {
 		const slug = doctype.toLowerCase().replace(/\s+/g, "-");
 		const href = "/desk/" + slug + "/" + encodeURIComponent(docname);
-		return '<a href="' + href + '" target="_blank">' + this._esc(docname) + "</a>";
+		return '<a href="' + href + '" target="_blank" rel="noopener">' + this._esc(docname) + "</a>";
 	}
 }
