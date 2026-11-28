@@ -17,7 +17,8 @@ add_to_apps_screen = [
 	{
 		"name": "attendance_processor",
 		"logo": "/assets/attendance_processor/images/attendance_processor_logo.svg",
-		"title": "Attendance Processor",
+		# Short: the Desk apps screen cuts a tile label at about 10 characters.
+		"title": "Attendance",
 		"route": "/desk/attendance-processor-home",
 		"has_permission": "attendance_processor.utils.permissions.has_app_permission",
 	}
