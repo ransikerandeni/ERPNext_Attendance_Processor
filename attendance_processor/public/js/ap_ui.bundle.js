@@ -269,7 +269,17 @@
 		return m.isValid() ? m.format("ddd, D MMM YYYY") : v;
 	}
 
-	function issue_table(records, it) {
+	// "Apply" opens the Attendance record and runs its own button flow for this
+	// issue type (see public/js/attendance_apply.js), e.g. Missed Attendance →
+	// the "Create Missed Attendance Request" button.
+	function apply_link(rec, it) {
+		var href = "/desk/attendance/" + encodeURIComponent(rec.name) + "?ap_apply=" + encodeURIComponent(it.key);
+		return '<a class="ap-ext-link ap-apply-link" href="' + esc(href) + '" target="_blank" rel="noopener" title="' +
+			esc(t("Apply for {0}", [t(it.label)])) + '">' + esc(t("Apply")) + icon("arrow-right") + "</a>";
+	}
+
+	function issue_table(records, it, opts) {
+		opts = opts || {};
 		var dash = '<span class="ap-muted">—</span>';
 		var cell = function (v) { return (v === null || v === undefined || v === "") ? dash : esc(v); };
 		var rows = records.map(function (rec) {
@@ -281,7 +291,10 @@
 				'<td class="ap-num">' + cell(trim_time(rec.out_time)) + "</td>" +
 				"<td>" + cell(rec.shift) + "</td>" +
 				'<td class="is-truncate" title="' + esc(remark) + '">' + cell(remark) + "</td>" +
-				'<td class="is-right">' + (rec.name ? ext_link("/desk/attendance/" + encodeURIComponent(rec.name), t("Open")) : "") + "</td>" +
+				'<td class="is-right ap-rec-links">' + (rec.name
+					? (opts.apply_links ? apply_link(rec, it) : "") +
+					  ext_link("/desk/attendance/" + encodeURIComponent(rec.name), t("Open"))
+					: "") + "</td>" +
 				"</tr>";
 		}).join("");
 
@@ -291,19 +304,19 @@
 			'<span class="ap-count">' + records.length + " " + (records.length === 1 ? t("record") : t("records")) + "</span></div>" +
 			'<div class="ap-table-wrap"><table class="ap-table is-fixed" style="min-width:720px;">' +
 			'<colgroup><col style="width:15%"><col style="width:12%"><col style="width:15%"><col style="width:15%">' +
-			'<col style="width:10%"><col><col style="width:9%"></colgroup><thead><tr>' +
+			'<col style="width:10%"><col><col style="width:' + (opts.apply_links ? "17%" : "9%") + '"></colgroup><thead><tr>' +
 			"<th>" + t("Date") + "</th><th>" + t("Status") + "</th><th>" + t("In") + "</th><th>" + t("Out") + "</th>" +
 			"<th>" + t("Shift") + "</th><th>" + t("Remarks") + '</th><th class="is-right"></th>' +
 			"</tr></thead><tbody>" + rows + "</tbody></table></div></div>";
 	}
 
 	// Expanded body for one employee in the analysis accordion.
-	function issue_body(emp) {
+	function issue_body(emp, opts) {
 		var html = "";
 		if (emp.total_issues > 0) {
 			ISSUE_TYPES.forEach(function (it) {
 				var recs = (emp.issues || {})[it.key] || [];
-				if (recs.length) html += issue_table(recs, it);
+				if (recs.length) html += issue_table(recs, it, opts);
 			});
 		} else {
 			html = '<div class="ap-all-clear">' + icon("check-circle") +
@@ -322,7 +335,7 @@
 		if (open === is_open) return;
 		if (open && !$body.data("rendered")) {
 			var emp = $card.data("emp");
-			if (emp) $body.html(issue_body(emp));
+			if (emp) $body.html(issue_body(emp, $card.data("ap-opts")));
 			$body.data("rendered", true);
 		}
 		$card.toggleClass("is-open", open);
@@ -757,6 +770,7 @@
 			this.view.forEach(function (emp) {
 				var $card = $(me._card_html(emp));
 				$card.data("emp", emp);
+				$card.data("ap-opts", me.opts);
 				frag.appendChild($card[0]);
 			});
 			this.$list[0].appendChild(frag);

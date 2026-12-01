@@ -18,7 +18,7 @@ frappe.pages["attendance-summary-report"].on_page_load = function (wrapper) {
 
 class AttendanceSummaryReport extends APUI.AnalysisReport {
 	constructor(page) {
-		super(page, { eyebrow: __("Attendance summary") });
+		super(page, { eyebrow: __("Attendance summary"), apply_links: true });
 	}
 
 	setup_actions() {

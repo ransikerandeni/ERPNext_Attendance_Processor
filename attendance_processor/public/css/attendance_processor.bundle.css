@@ -609,6 +609,10 @@ a.ap-ext-link,
     transition: border-color 0.15s ease;
 }
 a.ap-ext-link .ap-icon { width: 12px; height: 12px; color: var(--ap-faint); }
+.ap-table td.ap-rec-links { white-space: nowrap; }
+.ap-table td.ap-rec-links a.ap-ext-link + a.ap-ext-link { margin-left: 12px; }
+a.ap-apply-link { font-weight: 600; }
+a.ap-apply-link .ap-icon { color: currentColor; }
 a.ap-ext-link:hover,
 .as-table a:hover { text-decoration: none; border-bottom-color: currentColor; }
 

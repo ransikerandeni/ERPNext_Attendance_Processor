@@ -48,7 +48,8 @@ web_include_css = "attendance_processor.bundle.css"
 
 # include js in doctype views
 doctype_js = {
-	"Attendance Processor Settings": "attendance_processor/doctype/attendance_processor_settings/attendance_processor_settings.js"
+	"Attendance Processor Settings": "attendance_processor/doctype/attendance_processor_settings/attendance_processor_settings.js",
+	"Attendance": "public/js/attendance_apply.js",
 }
 # doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
