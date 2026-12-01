@@ -141,6 +141,24 @@ def _run_analysis(from_date, to_date, employees=None):
 # ---------------------------------------------------------------------------
 
 @frappe.whitelist()
+def get_apply_permission():
+    """
+    Who may use the report's "Apply" link.
+
+    System Managers may apply from any employee's attendance record; everyone
+    else only from records of the Employee linked to their own user.
+    """
+    if "System Manager" in frappe.get_roles():
+        return {"all": True, "employees": []}
+    return {
+        "all": False,
+        "employees": frappe.get_all(
+            "Employee", filters={"user_id": frappe.session.user}, pluck="name"
+        ),
+    }
+
+
+@frappe.whitelist()
 def get_attendance_analysis(from_date, to_date, employees=None):
     """
     Run the 4-check attendance analysis for the given period and return

@@ -19,6 +19,24 @@ frappe.pages["attendance-summary-report"].on_page_load = function (wrapper) {
 class AttendanceSummaryReport extends APUI.AnalysisReport {
 	constructor(page) {
 		super(page, { eyebrow: __("Attendance summary"), apply_links: true });
+		this._load_apply_permission();
+	}
+
+	// Apply links stay hidden until we know who may apply (see can_apply in ap_ui).
+	_load_apply_permission() {
+		frappe.call({
+			method: "attendance_processor.utils.api.get_apply_permission",
+			callback: (r) => {
+				this.opts.apply_permission = r.message || { all: false, employees: [] };
+				// Re-render rows that were already expanded before the answer arrived.
+				this.$wrap.find(".ap-emp-card").each(function () {
+					var $card = $(this), $body = $card.find("> .ap-emp-body");
+					if ($body.data("rendered")) {
+						$body.html(APUI.issue_body($card.data("emp"), $card.data("ap-opts")));
+					}
+				});
+			},
+		});
 	}
 
 	setup_actions() {

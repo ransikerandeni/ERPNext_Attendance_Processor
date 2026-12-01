@@ -278,6 +278,14 @@
 			esc(t("Apply for {0}", [t(it.label)])) + '">' + esc(t("Apply")) + icon("arrow-right") + "</a>";
 	}
 
+	// Apply is shown only when the report allows it and the viewer may apply for
+	// this record: System Managers for anyone, others for their own Employee.
+	function can_apply(rec, opts) {
+		var p = opts.apply_links && opts.apply_permission;
+		if (!p || !rec.name) return false;
+		return !!p.all || (p.employees || []).indexOf(rec.employee) !== -1;
+	}
+
 	function issue_table(records, it, opts) {
 		opts = opts || {};
 		var dash = '<span class="ap-muted">—</span>';
@@ -292,7 +300,7 @@
 				"<td>" + cell(rec.shift) + "</td>" +
 				'<td class="is-truncate" title="' + esc(remark) + '">' + cell(remark) + "</td>" +
 				'<td class="is-right ap-rec-links">' + (rec.name
-					? (opts.apply_links ? apply_link(rec, it) : "") +
+					? (can_apply(rec, opts) ? apply_link(rec, it) : "") +
 					  ext_link("/desk/attendance/" + encodeURIComponent(rec.name), t("Open"))
 					: "") + "</td>" +
 				"</tr>";

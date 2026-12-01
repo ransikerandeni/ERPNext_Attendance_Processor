@@ -122,16 +122,38 @@
 		});
 	}
 
+	// Same rule as the report's Apply link: System Managers for anyone,
+	// everyone else only for their own Employee's attendance.
+	function may_apply(frm) {
+		if (frappe.user_roles.includes("System Manager")) return Promise.resolve(true);
+		return frappe
+			.call({ method: "attendance_processor.utils.api.get_apply_permission" })
+			.then((r) => {
+				var p = r.message || {};
+				return !!p.all || (p.employees || []).includes(frm.doc.employee);
+			});
+	}
+
 	frappe.ui.form.on("Attendance", {
 		refresh(frm) {
 			var key = take_request(frm);
 			if (!key) return;
 			var flow = FLOWS[key];
-			if (flow.run) {
-				flow.run(frm);
-			} else {
-				click_when_ready(frm, flow);
-			}
+			may_apply(frm).then((ok) => {
+				if (!ok) {
+					frappe.msgprint({
+						title: __("Not permitted"),
+						indicator: "red",
+						message: __("You can only apply from your own attendance records."),
+					});
+					return;
+				}
+				if (flow.run) {
+					flow.run(frm);
+				} else {
+					click_when_ready(frm, flow);
+				}
+			});
 		},
 	});
 
