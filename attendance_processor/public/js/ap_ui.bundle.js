@@ -65,6 +65,29 @@
 
 	function t(s, args) { return (typeof __ === "function") ? __(s, args) : s; }
 
+	// Frappe's Date control always opens its calendar on the "left" side
+	// (aligned to the input's left edge). For inputs near the right edge of
+	// the page that pushes half the calendar off screen, so flip it to the
+	// "right" side whenever it would not fit.
+	function keep_datepicker_on_screen(control) {
+		if (!control || typeof control.update_datepicker_position !== "function") return;
+		var orig = control.update_datepicker_position.bind(control);
+		control.update_datepicker_position = function () {
+			orig();
+			var dp = control.datepicker;
+			if (!dp || !dp.$datepicker || !control.$input) return;
+			var vertical = String((dp.opts && dp.opts.position) || "bottom left").split(" ")[0];
+			var picker_w = dp.$datepicker.outerWidth() || 250;
+			var input_left = control.$input.offset().left - $(window).scrollLeft();
+			var input_right = input_left + control.$input.outerWidth();
+			var win_w = $(window).width();
+			var side;
+			if (input_left + picker_w > win_w - 8 && input_right - picker_w >= 8) side = "right";
+			else if (input_right - picker_w < 8 && input_left + picker_w <= win_w - 8) side = "left";
+			if (side) dp.update("position", vertical + " " + side);
+		};
+	}
+
 	function fmt_num(n) {
 		n = Number(n) || 0;
 		return (Math.round(n * 100) / 100).toLocaleString();
@@ -467,6 +490,8 @@
 				});
 				this.c_from = mk(".ap-fb-from", t("From"));
 				this.c_to   = mk(".ap-fb-to", t("To"));
+				keep_datepicker_on_screen(this.c_from);
+				keep_datepicker_on_screen(this.c_to);
 			}
 
 			if (this.opts.employees) {
