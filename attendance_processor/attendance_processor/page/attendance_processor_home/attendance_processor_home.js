@@ -125,6 +125,29 @@ class AttendanceProcessorHome {
 		`).appendTo($(this.page.main));
 
 		this._load_glance();
+		this._load_shift_d_card();
+	}
+
+	// Shift-D Attendance: only for employees on Shift-D and System Managers,
+	// so the card is added once the server confirms access.
+	_load_shift_d_card() {
+		frappe.call({
+			method: "attendance_processor.utils.shift_d.get_shift_d_access",
+			callback: (r) => {
+				if (!(r.message && r.message.allowed)) return;
+				var $card = $(`
+					<a class="ap-hub-card ap-tone-two-late" href="/desk/shift-d-attendance">
+						<span class="ap-hub-icon">${APUI.icon("timer")}</span>
+						<h3 class="ap-hub-title">${__("Shift-D Attendance")}</h3>
+						<p class="ap-hub-desc">${__("Daily Shift-D hours and whether each week's target hours were covered.")}</p>
+						<span class="ap-hub-link">${__("Open")} ${APUI.icon("arrow-right")}</span>
+					</a>
+				`);
+				var $after = this.$wrap.find('.ap-hub-card[href="/desk/attendance-summary-report"]');
+				if ($after.length) $card.insertAfter($after);
+				else $card.appendTo(this.$wrap.find(".ap-hub-grid"));
+			},
+		});
 	}
 
 	_load_glance() {
